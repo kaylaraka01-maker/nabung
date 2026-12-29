@@ -1,10 +1,8 @@
-// api/proxy.js — Proxy CORS untuk NPay QRIS (jalan di Vercel, satu project dengan index.html)
-// Browser memanggil:  /api/proxy/api/app/qris/<id>/invoice
-// Proxy meneruskan ke: https://api.npayqris.site/api/app/qris/<id>/invoice
-// (NPay tidak mengizinkan panggilan langsung dari browser = CORS.)
+// Vercel serverless function: same-origin proxy for NPay QRIS.
+// Browser calls: /api/proxy?path=api%2Fapp%2Fqris%2F<id>%2Finvoice
+// This single-file route avoids relying on nested Vercel function paths.
 
 module.exports = async (req, res) => {
-  // CORS preflight
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-License-Key, X-Webhook-Secret');
@@ -15,34 +13,43 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const rawPath = req.url.split('?')[0].replace(/^\/api\/proxy/, '');
-  const query = req.url.includes('?') ? '?' + req.url.split('?').slice(1).join('?') : '';
-  const target = 'https://api.npayqris.site' + (rawPath.startsWith('/') ? rawPath : '/' + rawPath) + query;
+  if (!['GET', 'POST'].includes(req.method)) {
+    res.status(405).json({ ok: false, error: 'Method not allowed.' });
+    return;
+  }
+
+  // Vercel normally exposes query params on req.query. Parse req.url as a fallback.
+  const rawPath = (req.query && req.query.path) || new URL(req.url, 'https://vercel.invalid').searchParams.get('path') || '';
+  const upstreamPath = String(Array.isArray(rawPath) ? rawPath[0] : rawPath).replace(/^\/+/, '');
+
+  // Limit the proxy to the NPay app API routes used by this page; do not make an open proxy.
+  if (!/^api\/app\/(qris\/[^/]+\/invoice|transactions\/[^/]+\/status)$/.test(upstreamPath)) {
+    res.status(400).json({ ok: false, error: 'Invalid NPay API path.' });
+    return;
+  }
 
   const headers = { 'Content-Type': 'application/json' };
   for (const key of ['x-license-key', 'x-webhook-secret']) {
-    const val = req.headers[key];
-    if (val) headers[key] = val;
+    const value = req.headers[key];
+    if (value) headers[key] = value;
   }
 
   let body;
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    body = typeof req.body === 'string'
-      ? req.body
-      : JSON.stringify(req.body || {});
+  if (req.method === 'POST') {
+    body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
   }
 
   try {
-    const upstream = await fetch(target, {
+    const upstream = await fetch(`https://api.npayqris.site/${upstreamPath}`, {
       method: req.method,
       headers,
-      body: body || undefined,
+      body,
       redirect: 'follow'
     });
-    const text = await upstream.text();
+    const responseText = await upstream.text();
     res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json');
-    res.status(upstream.status).send(text);
-  } catch (err) {
-    res.status(502).json({ ok: false, error: 'Proxy gagal menghubungi NPay: ' + String(err) });
+    res.status(upstream.status).send(responseText);
+  } catch (error) {
+    res.status(502).json({ ok: false, error: `Proxy gagal menghubungi NPay: ${String(error)}` });
   }
 };

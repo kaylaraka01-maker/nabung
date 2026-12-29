@@ -1130,7 +1130,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { initializeFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import { initializeFirestore, doc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     const fallbackFirebaseConfig = {
       apiKey: "AIzaSyB6ndyLfnFcZDZd1g2QD88MbNHoe8JXsjI",
@@ -1149,6 +1149,7 @@
     let unsubscribeVault = null;
     const LOCAL_STORAGE_KEY = 'ourvault_raka_revanie_state_v1';
 
+    const seenDana = new Set();
     const state = {
       partner1: 'Raka',
       partner2: 'Revanie',
@@ -1225,6 +1226,7 @@
         if (typeof d.hideBalance === 'boolean') state.hideBalance = d.hideBalance;
         if (Array.isArray(d.transactions)) state.transactions = d.transactions;
         if (Array.isArray(d.goals)) state.goals = d.goals;
+        state.transactions.forEach((tx) => { if (tx.source === 'dana') seenDana.add(tx.id); });
         return true;
       } catch (e) {
         console.warn('Gagal baca lokal:', e);
@@ -2409,8 +2411,9 @@
           if (Array.isArray(d.transactions)) state.transactions = d.transactions;
           if (Array.isArray(d.goals)) state.goals = d.goals;
           if (sudahMuat) state.transactions
-            .filter((tx) => tx.type === 'deposit' && String(tx.id).startsWith('qrnpay-') && !lama.has(tx.id))
+            .filter((tx) => tx.type === 'deposit' && tx.source === 'dana' && !lama.has(tx.id))
             .forEach((tx) => notifyMoneyIn(tx.amount, tx.actor));
+          state.transactions.forEach((tx) => { if (tx.source === 'dana') seenDana.add(tx.id); });
           saveLocalState();
           renderAll();
           isApplyingRemoteSnapshot = false;
@@ -2430,7 +2433,16 @@
       if (!db || isApplyingRemoteSnapshot) return;
       try {
         const metaRef = doc(db, 'ourvault', 'shared');
-        await setDoc(metaRef, {
+        await runTransaction(db, async (t) => {
+          const remote = (await t.get(metaRef)).data() || {};
+          const missed = (remote.transactions || []).filter((x) => x.source === 'dana' && !seenDana.has(x.id));
+          for (const x of missed) {
+            seenDana.add(x.id);
+            state.transactions.push(x);
+            const g = state.goals.find((item) => item.id === x.goalId);
+            if (g) g.savedAmount = (Number(g.savedAmount) || 0) + x.amount;
+          }
+          t.set(metaRef, {
           partner1: state.partner1,
           partner2: state.partner2,
           passcode: state.passcode,
@@ -2442,7 +2454,8 @@
           transactions: state.transactions,
           goals: state.goals,
           updatedAt: Date.now()
-        }, { merge: true });
+          }, { merge: true });
+        });
       } catch (e) {
         console.warn('Firestore Write Error:', e);
         const code = e && e.code ? e.code : 'unknown';
@@ -2451,46 +2464,31 @@
     }
 
     // ===== QRIS NPay =====
-    const QRIS_KEY = 'tabungan_qris_pending';
+    const QRIS_KEY = 'tabungan_dana_pending';
     let qrisBusy = false;
     const getPending = () => { try { return JSON.parse(localStorage.getItem(QRIS_KEY)) || []; } catch { return []; } };
     const setPending = (list) => localStorage.setItem(QRIS_KEY, JSON.stringify(list));
 
-    // Kunci tidak ditulis di file. Diisi sekali lalu disimpan di HP ini saja.
-    const QRIS_ID = '2d273736-ae96-4029-9ee3-c0f31686c90c';
-    const CRED_KEY = 'tabungan_npay_cred';
-    function getCred() {
-      let c = null;
-      try { c = JSON.parse(localStorage.getItem(CRED_KEY)); } catch (e) {}
-      if (c?.license && c?.secret) return c;
-      const license = (window.prompt('Masukkan License Key NPay (lic_...)') || '').trim();
-      const secret = license && (window.prompt('Masukkan Webhook Secret NPay (whs_...)') || '').trim();
-      if (!license || !secret) throw new Error('License Key dan Secret NPay belum diisi.');
-      c = { license, secret };
-      localStorage.setItem(CRED_KEY, JSON.stringify(c));
-      return c;
-    }
-
-    async function npay(path, body) {
-      const c = getCred();
-      let r;
-      try {
-        r = await fetch('https://api.npayqris.site' + path, {
-          method: body ? 'POST' : 'GET',
-          headers: { 'X-License-Key': c.license, 'X-Webhook-Secret': c.secret, ...(body && { 'Content-Type': 'application/json' }) },
-          body: body && JSON.stringify(body)
-        });
-      } catch (e) {
-        throw new Error('Browser tidak bisa menghubungi NPay (internet mati atau diblokir CORS).');
+    // Semua rahasia DANA ada di Vercel. Browser hanya menyimpan kunci aplikasi buatanmu (APP_KEY).
+    const APP_KEY_STORE = 'tabungan_app_key';
+    async function api(url, body) {
+      let key = localStorage.getItem(APP_KEY_STORE);
+      if (!key) {
+        key = (window.prompt('Masukkan kunci aplikasi (APP_KEY)') || '').trim();
+        if (!key) throw new Error('Kunci aplikasi belum diisi.');
+        localStorage.setItem(APP_KEY_STORE, key);
       }
-      if (r.status === 401) localStorage.removeItem(CRED_KEY);
-      try { return await r.json(); }
-      catch (e) { throw new Error(`Jawaban NPay tidak terbaca (HTTP ${r.status}).`); }
-    }
-
-    async function createInvoice(amount) {
-      const qrisId = QRIS_ID;
-      return npay(`/api/app/qris/${encodeURIComponent(qrisId)}/invoice`, { amount, sumber: 'tabungan-kita' });
+      const r = await fetch(url, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'X-App-Key': key, ...(body && { 'Content-Type': 'application/json' }) },
+        body: body && JSON.stringify(body),
+        signal: AbortSignal.timeout(25000)
+      });
+      if (r.status === 401) localStorage.removeItem(APP_KEY_STORE);
+      const j = await r.json().catch(() => null);
+      if (!j) throw new Error(`Server tidak merespons dengan benar (HTTP ${r.status}).`);
+      if (!j.ok) throw new Error(j.error);
+      return j;
     }
 
     window.startQris = async () => {
@@ -2508,14 +2506,12 @@
       };
       btn.disabled = true; btn.textContent = 'Membuat QR...';
       try {
-        const j = await createInvoice(amount);
-        if (!j.ok) throw new Error(j.error);
-        const t = j.data.transaction;
-        setPending([...getPending(), { ...meta, id: t.id }]);
-        document.getElementById('qris-img').src = j.data.qr_image;
-        document.getElementById('qris-link').href = j.data.pay_url;
-        document.getElementById('qris-total').textContent = formatIDR(t.amount);
-        document.getElementById('qris-info').textContent = `Masuk tabungan ${formatIDR(amount)}. Berlaku 15 menit, saldo nambah otomatis setelah lunas.`;
+        const j = await api('/api/dana/create', meta);
+        setPending([...getPending(), { id: j.id }]);
+        document.getElementById('qris-img').src = j.qrImage;
+        document.getElementById('qris-link').classList.add('hidden');
+        document.getElementById('qris-total').textContent = formatIDR(j.amount);
+        document.getElementById('qris-info').textContent = 'Berlaku 15 menit. Saldo nambah setelah DANA mengonfirmasi.';
         closeModal('tx-modal');
         document.getElementById('qris-modal').classList.replace('hidden', 'flex');
       } catch (e) {
@@ -2576,38 +2572,24 @@
       } catch (e) { /* sebagian browser HP tidak mendukung; pop-up di atas tetap muncul */ }
     }
 
-    function creditQris(p) {
-      if (state.transactions.some((tx) => tx.id === p.id)) return;
-      const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      state.transactions.push({ id: p.id, type: 'deposit', amount: p.amount, actor: p.actor, goalId: p.goalId, date: now.toISOString().slice(0, 16), note: p.note });
-      const g = state.goals.find((item) => item.id === p.goalId);
-      if (g) g.savedAmount = (Number(g.savedAmount) || 0) + p.amount;
-      persistMeta();
-      renderAll();
-      closeModal('qris-modal');
-      notifyMoneyIn(p.amount, p.actor);
-    }
-
     async function checkQris() {
-      // tunggu data cloud termuat supaya riwayat tidak tertimpa
-      if (qrisBusy || (db && !window.vaultReady) || !localStorage.getItem(CRED_KEY)) return;
+      if (qrisBusy || !localStorage.getItem(APP_KEY_STORE)) return;
       qrisBusy = true;
       try {
-      for (const p of getPending()) {
-        try {
-          const j = await npay(`/api/app/transactions/${encodeURIComponent(p.id)}/status`);
-          const status = j.ok && j.data.status;
-          if (status === 'paid') creditQris(p);
-          if (status === 'paid' || status === 'expired') setPending(getPending().filter((x) => x.id !== p.id));
-          if (status === 'expired') showToast('QRIS kedaluwarsa, buat lagi ya.', 'info');
-        } catch (e) { console.warn('Cek QRIS gagal:', e); }
-      }
+        for (const p of getPending()) {
+          try {
+            const { status } = await api(`/api/dana/status?id=${encodeURIComponent(p.id)}`);
+            if (status === 'pending') continue;
+            setPending(getPending().filter((x) => x.id !== p.id));
+            if (status === 'success') closeModal('qris-modal');
+            if (status === 'failed') showToast('Pembayaran gagal atau kedaluwarsa.', 'error');
+          } catch (e) { console.warn('Cek QRIS gagal:', e); }
+        }
       } finally {
         qrisBusy = false;
       }
     }
-    setInterval(checkQris, 4000);
+    setInterval(checkQris, 5000);
 
     document.addEventListener('DOMContentLoaded', () => {
       loadLocalState();

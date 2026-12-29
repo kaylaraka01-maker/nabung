@@ -2389,6 +2389,7 @@
       const liveBadgeText = document.getElementById('live-sync-text');
       const metaRef = doc(db, 'ourvault', 'shared');
       unsubscribeVault = onSnapshot(metaRef, async (snap) => {
+        const sudahMuat = window.vaultReady;
         if (statusEl) statusEl.textContent = 'Terhubung • Live Sync';
         if (liveBadgeText) liveBadgeText.textContent = 'Live Sync';
         window.vaultReady = true;
@@ -2404,8 +2405,12 @@
           if (d.cardMotionMode && d.cardMotionMode !== 'static') state.cardMotionMode = d.cardMotionMode;
           if (d.cardTemplate) state.cardTemplate = d.cardTemplate;
           if (typeof d.cardPhoto === 'string') state.cardPhoto = d.cardPhoto;
+          const lama = new Set(state.transactions.map((tx) => tx.id));
           if (Array.isArray(d.transactions)) state.transactions = d.transactions;
           if (Array.isArray(d.goals)) state.goals = d.goals;
+          if (sudahMuat) state.transactions
+            .filter((tx) => tx.type === 'deposit' && String(tx.id).startsWith('qrnpay-') && !lama.has(tx.id))
+            .forEach((tx) => notifyMoneyIn(tx.amount, tx.actor));
           saveLocalState();
           renderAll();
           isApplyingRemoteSnapshot = false;
@@ -2452,7 +2457,7 @@
     const setPending = (list) => localStorage.setItem(QRIS_KEY, JSON.stringify(list));
 
     // PERHATIAN: siapa pun yang membuka web ini bisa membaca kunci ini.
-    const NPAY = { license: 'lic_0a7bbb983b56db23287a7609', secret: 'whs_910f2f97322b0d1332a56056e938b685' };
+    const NPAY = { license: 'lic_0a7bbb983b56db23287a7609', secret: 'whs_910f2f97322b0d1332a56056e938b685', qrisId: '2d273736-ae96-4029-9ee3-c0f31686c90c' };
 
     async function npay(path, body) {
       const r = await fetch('https://api.npayqris.site' + path, {
@@ -2464,17 +2469,24 @@
     }
 
     async function createInvoice(amount) {
-      const list = await npay('/api/app/qris');
-      if (!list.ok) throw new Error(list.error);
-      const items = Array.isArray(list.data) ? list.data : list.data?.qris || list.data?.items || [];
-      if (!items[0]) throw new Error('Belum ada QRIS di akun NPay.');
-      return npay(`/api/app/qris/${encodeURIComponent(items[0].id)}/invoice`, { amount, sumber: 'tabungan-kita' });
+      let qrisId = NPAY.qrisId;
+      if (!qrisId) {
+        const list = await npay('/api/app/qris');
+        if (!list.ok) throw new Error(list.error);
+        const items = Array.isArray(list.data) ? list.data : list.data?.qris || list.data?.items || [];
+        if (!items[0]) throw new Error('Belum ada QRIS di akun NPay.');
+        qrisId = items[0].id;
+      }
+      return npay(`/api/app/qris/${encodeURIComponent(qrisId)}/invoice`, { amount, sumber: 'tabungan-kita' });
     }
 
     window.startQris = async () => {
       const amount = Number(document.getElementById('tx-amount').value);
-      if (!Number.isInteger(amount) || amount < 1) return showToast('Isi nominalnya dulu ya.', 'error');
+      if (!Number.isInteger(amount) || amount < 1 || amount > 10000000) return showToast('Nominal harus 1 sampai 10.000.000.', 'error');
       const btn = document.getElementById('tx-qris-btn');
+      if (btn.disabled) return;
+      unlockAudio();
+      try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
       const meta = {
         amount,
         actor: document.getElementById('tx-actor').value,
@@ -2500,6 +2512,57 @@
       }
     };
 
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = audioCtx || new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (e) {}
+    }
+    document.addEventListener('pointerdown', unlockAudio);
+
+    function playCoinSound() {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      [988, 1319, 1760].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = audioCtx.currentTime + i * 0.13;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.25, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
+
+    function notifyMoneyIn(amount, actor) {
+      const text = `${formatIDR(amount)} dari ${actor} sudah masuk tabungan`;
+      playCoinSound();
+      try { navigator.vibrate?.([200, 100, 200]); } catch (e) {}
+
+      const box = document.createElement('button');
+      box.type = 'button';
+      box.setAttribute('role', 'alert');
+      box.className = 'fixed left-4 right-4 top-4 z-[120] mx-auto max-w-sm rounded-2xl bg-emerald-300 p-4 text-left text-slate-950 shadow-2xl';
+      const title = document.createElement('p');
+      title.className = 'text-sm font-bold';
+      title.textContent = '💰 Duit masuk!';
+      const body = document.createElement('p');
+      body.className = 'text-xs font-semibold';
+      body.textContent = text;
+      box.append(title, body);
+      box.onclick = () => box.remove();
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 8000);
+
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') new Notification('💰 Duit masuk!', { body: text });
+      } catch (e) { /* sebagian browser HP tidak mendukung; pop-up di atas tetap muncul */ }
+    }
+
     function creditQris(p) {
       if (state.transactions.some((tx) => tx.id === p.id)) return;
       const now = new Date();
@@ -2510,13 +2573,14 @@
       persistMeta();
       renderAll();
       closeModal('qris-modal');
-      showToast(`QRIS lunas, ${formatIDR(p.amount)} masuk tabungan!`, 'success');
+      notifyMoneyIn(p.amount, p.actor);
     }
 
     async function checkQris() {
       // tunggu data cloud termuat supaya riwayat tidak tertimpa
       if (qrisBusy || (db && !window.vaultReady)) return;
       qrisBusy = true;
+      try {
       for (const p of getPending()) {
         try {
           const j = await npay(`/api/app/transactions/${encodeURIComponent(p.id)}/status`);
@@ -2526,7 +2590,9 @@
           if (status === 'expired') showToast('QRIS kedaluwarsa, buat lagi ya.', 'info');
         } catch (e) { console.warn('Cek QRIS gagal:', e); }
       }
-      qrisBusy = false;
+      } finally {
+        qrisBusy = false;
+      }
     }
     setInterval(checkQris, 4000);
 

@@ -2456,27 +2456,40 @@
     const getPending = () => { try { return JSON.parse(localStorage.getItem(QRIS_KEY)) || []; } catch { return []; } };
     const setPending = (list) => localStorage.setItem(QRIS_KEY, JSON.stringify(list));
 
-    // PERHATIAN: siapa pun yang membuka web ini bisa membaca kunci ini.
-    const NPAY = { license: 'lic_0a7bbb983b56db23287a7609', secret: 'whs_910f2f97322b0d1332a56056e938b685', qrisId: '2d273736-ae96-4029-9ee3-c0f31686c90c' };
+    // Kunci tidak ditulis di file. Diisi sekali lalu disimpan di HP ini saja.
+    const QRIS_ID = '2d273736-ae96-4029-9ee3-c0f31686c90c';
+    const CRED_KEY = 'tabungan_npay_cred';
+    function getCred() {
+      let c = null;
+      try { c = JSON.parse(localStorage.getItem(CRED_KEY)); } catch (e) {}
+      if (c?.license && c?.secret) return c;
+      const license = (window.prompt('Masukkan License Key NPay (lic_...)') || '').trim();
+      const secret = license && (window.prompt('Masukkan Webhook Secret NPay (whs_...)') || '').trim();
+      if (!license || !secret) throw new Error('License Key dan Secret NPay belum diisi.');
+      c = { license, secret };
+      localStorage.setItem(CRED_KEY, JSON.stringify(c));
+      return c;
+    }
 
     async function npay(path, body) {
-      const r = await fetch('https://api.npayqris.site' + path, {
-        method: body ? 'POST' : 'GET',
-        headers: { 'X-License-Key': NPAY.license, 'X-Webhook-Secret': NPAY.secret, ...(body && { 'Content-Type': 'application/json' }) },
-        body: body && JSON.stringify(body)
-      });
-      return r.json();
+      const c = getCred();
+      let r;
+      try {
+        r = await fetch('https://api.npayqris.site' + path, {
+          method: body ? 'POST' : 'GET',
+          headers: { 'X-License-Key': c.license, 'X-Webhook-Secret': c.secret, ...(body && { 'Content-Type': 'application/json' }) },
+          body: body && JSON.stringify(body)
+        });
+      } catch (e) {
+        throw new Error('Browser tidak bisa menghubungi NPay (internet mati atau diblokir CORS).');
+      }
+      if (r.status === 401) localStorage.removeItem(CRED_KEY);
+      try { return await r.json(); }
+      catch (e) { throw new Error(`Jawaban NPay tidak terbaca (HTTP ${r.status}).`); }
     }
 
     async function createInvoice(amount) {
-      let qrisId = NPAY.qrisId;
-      if (!qrisId) {
-        const list = await npay('/api/app/qris');
-        if (!list.ok) throw new Error(list.error);
-        const items = Array.isArray(list.data) ? list.data : list.data?.qris || list.data?.items || [];
-        if (!items[0]) throw new Error('Belum ada QRIS di akun NPay.');
-        qrisId = items[0].id;
-      }
+      const qrisId = QRIS_ID;
       return npay(`/api/app/qris/${encodeURIComponent(qrisId)}/invoice`, { amount, sumber: 'tabungan-kita' });
     }
 
@@ -2578,7 +2591,7 @@
 
     async function checkQris() {
       // tunggu data cloud termuat supaya riwayat tidak tertimpa
-      if (qrisBusy || (db && !window.vaultReady)) return;
+      if (qrisBusy || (db && !window.vaultReady) || !localStorage.getItem(CRED_KEY)) return;
       qrisBusy = true;
       try {
       for (const p of getPending()) {

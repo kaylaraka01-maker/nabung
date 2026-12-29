@@ -1007,6 +1007,7 @@
           <input id="tx-note" type="text" placeholder="Contoh: Nabung mingguan" class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-pink-300/60" />
         </div>
 
+        <button id="tx-qris-btn" type="button" onclick="startQris()" class="btn-glass w-full py-3.5 rounded-2xl font-semibold text-sm text-slate-950 bg-white">Bayar pakai QRIS</button>
         <button id="tx-submit-btn" type="submit" class="btn-glass w-full py-3.5 rounded-2xl font-semibold text-sm text-slate-950 bg-gradient-to-r from-emerald-300 to-teal-200">
           Simpan
         </button>
@@ -1115,6 +1116,17 @@
   <!-- =========================================================
        FIREBASE & APPLICATION LOGIC
        ========================================================= -->
+  <div id="qris-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="liquid-glass w-full max-w-xs rounded-[28px] p-5 text-center space-y-3 max-h-[92dvh] overflow-y-auto">
+      <h3 class="font-display text-lg font-bold text-white">Scan buat nabung</h3>
+      <img id="qris-img" alt="Kode QRIS" class="w-full rounded-2xl bg-white p-2" />
+      <p id="qris-total" class="font-mono text-xl font-bold text-white"></p>
+      <p id="qris-info" class="text-xs text-slate-300"></p>
+      <a id="qris-link" target="_blank" rel="noopener" class="block text-xs text-sky-300 underline">Buka halaman bayar</a>
+      <button type="button" onclick="closeModal('qris-modal')" class="w-full py-2.5 rounded-2xl bg-white/10 text-sm text-white">Tutup</button>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -1941,10 +1953,16 @@
       const isDep = type === 'deposit';
       titleEl.textContent = isDep ? 'Nabung Lagi' : 'Ambil Uang';
       subtitleEl.textContent = isDep ? 'Masukin setoran baru ke tabungan kita.' : 'Catat kalau ada uang yang kepake.';
-      btn.textContent = isDep ? 'Simpan' : 'Catat Pengeluaran';
+      btn.textContent = 'Catat Pengeluaran';
+      document.getElementById('tx-qris-btn').classList.toggle('hidden', !isDep);
       btn.className = isDep
         ? 'btn-glass w-full py-3.5 rounded-2xl font-semibold text-sm text-slate-950 bg-gradient-to-r from-emerald-300 to-teal-200'
         : 'btn-glass w-full py-3.5 rounded-2xl font-semibold text-sm text-slate-950 bg-gradient-to-r from-rose-300 to-pink-200';
+
+      btn.classList.toggle('hidden', isDep);
+      const dateEl = document.getElementById('tx-date');
+      dateEl.required = !isDep;
+      dateEl.parentElement.classList.toggle('hidden', isDep);
 
       const actorSel = document.getElementById('tx-actor');
       actorSel.innerHTML = `<option value="${escapeHTML(state.partner1)}">${escapeHTML(state.partner1)}</option><option value="${escapeHTML(state.partner2)}">${escapeHTML(state.partner2)}</option>`;
@@ -1966,6 +1984,7 @@
     window.submitTransaction = (e) => {
       e.preventDefault();
       const type = document.getElementById('tx-type').value;
+      if (type === 'deposit') return window.startQris();
       const amount = Number(document.getElementById('tx-amount').value);
       const actor = document.getElementById('tx-actor').value;
       const goalId = document.getElementById('tx-goal').value;
@@ -2372,6 +2391,7 @@
       unsubscribeVault = onSnapshot(metaRef, async (snap) => {
         if (statusEl) statusEl.textContent = 'Terhubung • Live Sync';
         if (liveBadgeText) liveBadgeText.textContent = 'Live Sync';
+        window.vaultReady = true;
         if (snap.exists()) {
           isApplyingRemoteSnapshot = true;
           const d = snap.data();
@@ -2424,6 +2444,91 @@
         showToast(`Gagal kirim ke cloud (${code}). Cek Rules/ukuran foto.`, 'error');
       }
     }
+
+    // ===== QRIS NPay =====
+    const QRIS_KEY = 'tabungan_qris_pending';
+    let qrisBusy = false;
+    const getPending = () => { try { return JSON.parse(localStorage.getItem(QRIS_KEY)) || []; } catch { return []; } };
+    const setPending = (list) => localStorage.setItem(QRIS_KEY, JSON.stringify(list));
+
+    // PERHATIAN: siapa pun yang membuka web ini bisa membaca kunci ini.
+    const NPAY = { license: 'lic_0a7bbb983b56db23287a7609', secret: 'whs_910f2f97322b0d1332a56056e938b685' };
+
+    async function npay(path, body) {
+      const r = await fetch('https://api.npayqris.site' + path, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'X-License-Key': NPAY.license, 'X-Webhook-Secret': NPAY.secret, ...(body && { 'Content-Type': 'application/json' }) },
+        body: body && JSON.stringify(body)
+      });
+      return r.json();
+    }
+
+    async function createInvoice(amount) {
+      const list = await npay('/api/app/qris');
+      if (!list.ok) throw new Error(list.error);
+      const items = Array.isArray(list.data) ? list.data : list.data?.qris || list.data?.items || [];
+      if (!items[0]) throw new Error('Belum ada QRIS di akun NPay.');
+      return npay(`/api/app/qris/${encodeURIComponent(items[0].id)}/invoice`, { amount, sumber: 'tabungan-kita' });
+    }
+
+    window.startQris = async () => {
+      const amount = Number(document.getElementById('tx-amount').value);
+      if (!Number.isInteger(amount) || amount < 1) return showToast('Isi nominalnya dulu ya.', 'error');
+      const btn = document.getElementById('tx-qris-btn');
+      const meta = {
+        amount,
+        actor: document.getElementById('tx-actor').value,
+        goalId: document.getElementById('tx-goal').value,
+        note: document.getElementById('tx-note').value.trim() || 'Nabung via QRIS'
+      };
+      btn.disabled = true; btn.textContent = 'Membuat QR...';
+      try {
+        const j = await createInvoice(amount);
+        if (!j.ok) throw new Error(j.error);
+        const t = j.data.transaction;
+        setPending([...getPending(), { ...meta, id: t.id }]);
+        document.getElementById('qris-img').src = j.data.qr_image;
+        document.getElementById('qris-link').href = j.data.pay_url;
+        document.getElementById('qris-total').textContent = formatIDR(t.amount);
+        document.getElementById('qris-info').textContent = `Masuk tabungan ${formatIDR(amount)}. Berlaku 15 menit, saldo nambah otomatis setelah lunas.`;
+        closeModal('tx-modal');
+        document.getElementById('qris-modal').classList.replace('hidden', 'flex');
+      } catch (e) {
+        showToast(e.message || 'Gagal membuat QRIS.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Bayar pakai QRIS';
+      }
+    };
+
+    function creditQris(p) {
+      if (state.transactions.some((tx) => tx.id === p.id)) return;
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      state.transactions.push({ id: p.id, type: 'deposit', amount: p.amount, actor: p.actor, goalId: p.goalId, date: now.toISOString().slice(0, 16), note: p.note });
+      const g = state.goals.find((item) => item.id === p.goalId);
+      if (g) g.savedAmount = (Number(g.savedAmount) || 0) + p.amount;
+      persistMeta();
+      renderAll();
+      closeModal('qris-modal');
+      showToast(`QRIS lunas, ${formatIDR(p.amount)} masuk tabungan!`, 'success');
+    }
+
+    async function checkQris() {
+      // tunggu data cloud termuat supaya riwayat tidak tertimpa
+      if (qrisBusy || (db && !window.vaultReady)) return;
+      qrisBusy = true;
+      for (const p of getPending()) {
+        try {
+          const j = await npay(`/api/app/transactions/${encodeURIComponent(p.id)}/status`);
+          const status = j.ok && j.data.status;
+          if (status === 'paid') creditQris(p);
+          if (status === 'paid' || status === 'expired') setPending(getPending().filter((x) => x.id !== p.id));
+          if (status === 'expired') showToast('QRIS kedaluwarsa, buat lagi ya.', 'info');
+        } catch (e) { console.warn('Cek QRIS gagal:', e); }
+      }
+      qrisBusy = false;
+    }
+    setInterval(checkQris, 4000);
 
     document.addEventListener('DOMContentLoaded', () => {
       loadLocalState();

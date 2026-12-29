@@ -971,7 +971,7 @@
     </div>
   </div>
 
-  <!-- MODAL: PEMBAYARAN NPAY QRIS -->
+  <!-- MODAL: PEMBAYARAN NPAY QRIS (FIXED: SEMUA STATE & TAG LENGKAP) -->
   <div id="qris-modal" class="fixed inset-0 z-[105] hidden items-center justify-center p-4 modal-backdrop">
     <div class="liquid-glass w-full max-w-sm rounded-[30px] p-6 relative text-center space-y-4">
       <button onclick="closeQrisModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition">
@@ -997,7 +997,7 @@
       </div>
 
       <!-- QR Image Container -->
-      <div id="qris-content" class="space-y-3.5">
+      <div id="qris-content" class="hidden space-y-3.5">
         <div class="bg-white rounded-2xl p-3 inline-block mx-auto shadow-lg">
           <img id="qris-image" src="" alt="QRIS NPay" class="w-52 h-52 object-contain mx-auto" />
         </div>
@@ -1031,8 +1031,42 @@
             Buka Halaman Pembayaran
           </a>
           <button id="qris-refresh-btn" type="button" onclick="checkQrisStatusManual()" class="btn-glass w-full py-2.5 rounded-2xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/30 text-sky-100">
-          Cek Status Pembayaran
+            Cek Status Pembayaran
+          </button>
+        </div>
+      </div>
+
+      <!-- Success State (TADINYA HILANG) -->
+      <div id="qris-success" class="hidden py-6 space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+          <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h4 class="font-display text-lg font-bold text-white">Pembayaran Berhasil!</h4>
+          <p class="text-xs text-slate-300 mt-1">Saldo tabungan kita sudah otomatis bertambah.</p>
+        </div>
+        <button type="button" onclick="closeQrisModal()" class="btn-glass w-full py-2.5 rounded-2xl text-xs font-semibold bg-emerald-400 text-slate-950">
+          Selesai
         </button>
+      </div>
+
+      <!-- Expired / Error State (TADINYA HILANG -> PENYEBAB LOADING ABADI) -->
+      <div id="qris-expired" class="hidden py-6 space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300">
+          <i data-lucide="alert-circle" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h4 id="qris-expired-title" class="font-display text-lg font-bold text-white">Gagal Membuat QRIS</h4>
+          <p id="qris-expired-desc" class="text-xs text-slate-300 mt-1 leading-relaxed">Terjadi kesalahan saat membuat kode QRIS.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeQrisModal()" class="btn-glass py-2.5 rounded-2xl text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/15">
+            Tutup
+          </button>
+          <button type="button" onclick="retryCreateQrisInvoice()" class="btn-glass py-2.5 rounded-2xl text-xs font-semibold bg-sky-500/80 hover:bg-sky-500 text-white">
+            Coba Lagi
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1170,7 +1204,6 @@
     const firebaseConfig = fallbackFirebaseConfig;
 
     // ==================== KONFIGURASI NPAY QRIS (DIRECT 1 FILE) ====================
-    // Anda bisa isi langsung di sini ATAU lewat menu "Atur & Tema" di dalam website.
     const NPAY_BASE_URL = 'https://api.npayqris.site';
     const NPAY_SOURCE = 'tabungan-kita';
     const NPAY_STORAGE_KEY = 'ourvault_npay_config_v1';
@@ -1200,6 +1233,17 @@
         localStorage.setItem(NPAY_STORAGE_KEY, JSON.stringify(cfg));
       } catch (e) {
         console.warn('Gagal simpan config NPay:', e);
+      }
+    }
+
+    // Helper fetch dengan timeout agar tidak loading tanpa batas
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(id);
       }
     }
 
@@ -1831,7 +1875,7 @@
       return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
     }
 
-    // ==================== NPAY QRIS FRONTEND LOGIC ====================
+    // ==================== NPAY QRIS FRONTEND LOGIC (FIXED) ====================
     function stopQrisTimers() {
       if (qrisCountdownTimer) { clearInterval(qrisCountdownTimer); qrisCountdownTimer = null; }
       if (qrisPollingTimer) { clearInterval(qrisPollingTimer); qrisPollingTimer = null; }
@@ -1857,9 +1901,12 @@
         if (countdownEl) countdownEl.textContent = `${mins}:${secs}`;
         if (diff <= 0) {
           stopQrisTimers();
-          document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Kedaluwarsa`;
-          document.getElementById('qris-expired-title').textContent = 'Invoice Kedaluwarsa';
-          document.getElementById('qris-expired-desc').textContent = 'Batas waktu 15 menit sudah habis. Buat invoice baru untuk melanjutkan.';
+          const badge = document.getElementById('qris-status-badge');
+          if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Kedaluwarsa`;
+          const titleEl = document.getElementById('qris-expired-title');
+          const descEl = document.getElementById('qris-expired-desc');
+          if (titleEl) titleEl.textContent = 'Invoice Kedaluwarsa';
+          if (descEl) descEl.textContent = 'Batas waktu 15 menit sudah habis. Buat invoice baru untuk melanjutkan.';
           setQrisView('expired');
         }
       };
@@ -1877,24 +1924,23 @@
 
       try {
         const endpoint = `${NPAY_BASE_URL}/api/app/transactions/${encodeURIComponent(currentQrisTxId)}/status`;
-        const res = await fetch(endpoint, {
+        const res = await fetchWithTimeout(endpoint, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
             'X-License-Key': cfg.licenseKey,
             'X-Webhook-Secret': cfg.webhookSecret
           }
-        });
+        }, 12000);
         const json = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          if (isManual) showToast(json.message || json.error || 'Gagal cek status pembayaran.', 'error');
+        if (!res.ok || json.ok === false) {
+          if (isManual) showToast(json.error || json.message || 'Gagal cek status pembayaran.', 'error');
           return;
         }
         const data = json.data || json;
         const status = String(data.status || (data.transaction && data.transaction.status) || 'pending').toLowerCase();
         if (status === 'paid') {
           stopQrisTimers();
-          // Cegah pencatatan ganda dengan ID unik npay-<txId>
           const txLedgerId = `npay-${currentQrisTxId}`;
           const exists = state.transactions.some((t) => t.id === txLedgerId);
           if (!exists && currentQrisPayload) {
@@ -1920,16 +1966,18 @@
           }
           document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Lunas &amp; Terverifikasi`;
           setQrisView('success');
+          lucide.createIcons();
           showToast('Pembayaran QRIS berhasil! Saldo tabungan otomatis bertambah.', 'success');
         } else if (status === 'expired') {
           stopQrisTimers();
           document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Kedaluwarsa`;
           setQrisView('expired');
+          lucide.createIcons();
         } else if (isManual) {
           showToast('Pembayaran masih menunggu. Selesaikan scan QRIS ya.', 'info');
         }
       } catch (err) {
-        if (isManual) showToast('Koneksi terputus atau diblokir CORS saat cek status.', 'error');
+        if (isManual) showToast('Koneksi terputus atau timeout saat cek status.', 'error');
       }
     }
 
@@ -1941,8 +1989,8 @@
       const goalId = document.getElementById('tx-goal').value;
       const note = document.getElementById('tx-note').value.trim() || 'Setoran QRIS';
 
-      if (!amount || amount < 1000) {
-        showToast('Masukkan nominal setoran minimal Rp 1.000 untuk QRIS.', 'error');
+      if (!amount || amount < 1) {
+        showToast('Masukkan nominal setoran yang valid (minimal Rp 1).', 'error');
         return;
       }
 
@@ -1961,12 +2009,12 @@
       const qrisModal = document.getElementById('qris-modal');
       qrisModal.classList.remove('hidden');
       qrisModal.classList.add('flex');
-      document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span> Menunggu pembayaran...`;
+      document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span> Menghubungi NPay...`;
       setQrisView('loading');
 
       try {
         const endpoint = `${NPAY_BASE_URL}/api/app/qris/${encodeURIComponent(cfg.qrisId)}/invoice`;
-        const res = await fetch(endpoint, {
+        const res = await fetchWithTimeout(endpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1977,18 +2025,23 @@
             amount,
             sumber: NPAY_SOURCE
           })
-        });
+        }, 15000);
         const json = await res.json().catch(() => ({}));
 
-        if (!res.ok) {
-          let errMsg = json.message || json.error || `Gagal membuat invoice QRIS (HTTP ${res.status}).`;
-          if (res.status === 401) errMsg = 'API Key atau Webhook Secret NPay salah.';
-          else if (res.status === 403) errMsg = 'Akun VIP NPay sudah habis.';
-          else if (res.status === 404) errMsg = 'NPAY QRIS ID tidak ditemukan.';
-          document.getElementById('qris-expired-title').textContent = 'Gagal Membuat QRIS';
-          document.getElementById('qris-expired-desc').textContent = errMsg;
+        if (!res.ok || json.ok === false) {
+          let errMsg = json.error || json.message || `Gagal membuat invoice QRIS (HTTP ${res.status}).`;
+          if (res.status === 401) errMsg = 'License Key atau Webhook Secret NPay salah.';
+          else if (res.status === 403) errMsg = json.error || 'VIP Anda sudah habis, harap segera langganan.';
+          else if (res.status === 404) errMsg = 'NPay QRIS ID tidak ditemukan.';
+          else if (res.status === 400) errMsg = json.error || 'Nominal tidak valid, QRIS nonaktif, atau device listener mati.';
+
+          const titleEl = document.getElementById('qris-expired-title');
+          const descEl = document.getElementById('qris-expired-desc');
+          if (titleEl) titleEl.textContent = 'Gagal Membuat QRIS';
+          if (descEl) descEl.textContent = errMsg;
           document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Gagal`;
           setQrisView('expired');
+          lucide.createIcons();
           showToast(errMsg, 'error');
           return;
         }
@@ -2006,6 +2059,7 @@
         document.getElementById('qris-fee-amount').textContent = formatIDR(feeAmt);
         document.getElementById('qris-total-amount').textContent = formatIDR(totalAmt);
         document.getElementById('qris-tx-id').textContent = tx.id || '-';
+        document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span> Menunggu pembayaran...`;
 
         const payUrlBtn = document.getElementById('qris-pay-url');
         if (data.pay_url) {
@@ -2022,10 +2076,17 @@
         qrisPollingTimer = setInterval(() => fetchQrisStatus(false), 5000);
         lucide.createIcons();
       } catch (err) {
-        document.getElementById('qris-expired-title').textContent = 'Koneksi Diblokir / Terputus';
-        document.getElementById('qris-expired-desc').textContent = 'Gagal menghubungi api.npayqris.site langsung dari browser (kemungkinan CORS atau internet terputus).';
+        const isTimeout = err && err.name === 'AbortError';
+        const titleEl = document.getElementById('qris-expired-title');
+        const descEl = document.getElementById('qris-expired-desc');
+        if (titleEl) titleEl.textContent = isTimeout ? 'Waktu Habis (Timeout)' : 'Koneksi Diblokir / Terputus';
+        if (descEl) descEl.textContent = isTimeout
+          ? 'Server api.npayqris.site tidak merespons dalam 15 detik. Pastikan device listener aktif & internet lancar.'
+          : 'Gagal menghubungi api.npayqris.site langsung dari browser (kemungkinan CORS atau koneksi terputus).';
+        document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Gagal`;
         setQrisView('expired');
-        showToast('Gagal terhubung langsung ke NPay.', 'error');
+        lucide.createIcons();
+        showToast(isTimeout ? 'Timeout menghubungi NPay.' : 'Gagal terhubung langsung ke NPay.', 'error');
       }
     };
 

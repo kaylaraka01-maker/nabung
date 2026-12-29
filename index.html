@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8" />          
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tabungan Kita — Sedikit demi Sedikit</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1031,32 +1031,7 @@
             Buka Halaman Pembayaran
           </a>
           <button id="qris-refresh-btn" type="button" onclick="checkQrisStatusManual()" class="btn-glass w-full py-2.5 rounded-2xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/30 text-sky-100">
-            Cek Status Pembayaran
-          </button>
-        </div>
-      </div>
-
-      <!-- Success State -->
-      <div id="qris-success" class="hidden py-6 space-y-3">
-        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
-          <i data-lucide="check-circle-2" class="w-8 h-8"></i>
-        </div>
-        <h4 class="font-display text-lg font-bold text-emerald-300">Pembayaran Berhasil!</h4>
-        <p class="text-xs text-slate-300">Saldo tabungan kita sedang diperbarui otomatis melalui verifikasi webhook NPay.</p>
-        <button type="button" onclick="closeQrisModal()" class="btn-glass w-full py-3 rounded-2xl text-xs font-semibold text-slate-950 bg-gradient-to-r from-emerald-300 to-teal-200">
-          Selesai
-        </button>
-      </div>
-
-      <!-- Expired / Error State -->
-      <div id="qris-expired" class="hidden py-6 space-y-3">
-        <div class="w-14 h-14 mx-auto rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300">
-          <i data-lucide="clock-alert" class="w-7 h-7"></i>
-        </div>
-        <h4 id="qris-expired-title" class="font-display text-base font-bold text-rose-200">Invoice Kedaluwarsa</h4>
-        <p id="qris-expired-desc" class="text-xs text-slate-300">Batas waktu 15 menit sudah habis. Buat invoice baru untuk melanjutkan.</p>
-        <button type="button" onclick="retryCreateQrisInvoice()" class="btn-glass w-full py-3 rounded-2xl text-xs font-semibold text-white bg-gradient-to-r from-sky-500 to-indigo-500">
-          Buat Invoice Baru
+          Cek Status Pembayaran
         </button>
       </div>
     </div>
@@ -1099,12 +1074,12 @@
 
   <!-- MODAL: PENGATURAN & TEMA -->
   <div id="settings-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 modal-backdrop">
-    <div class="liquid-glass w-full max-w-md rounded-[28px] p-6 relative">
+    <div class="liquid-glass w-full max-w-md rounded-[28px] p-6 relative max-h-[90vh] overflow-y-auto">
       <button onclick="closeModal('settings-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
       <h3 class="font-display text-xl font-bold text-white">Pengaturan &amp; Tema</h3>
-      <p class="text-xs text-slate-400 mt-0.5 mb-5">Ubah nama panggilan, PIN rahasia, atau warna tema.</p>
+      <p class="text-xs text-slate-400 mt-0.5 mb-5">Ubah nama panggilan, PIN rahasia, tema, atau NPay QRIS.</p>
 
       <form onsubmit="submitSettings(event)" class="space-y-4">
         <div class="grid grid-cols-2 gap-3">
@@ -1144,6 +1119,25 @@
           </select>
         </div>
 
+        <div class="pt-2 border-t border-white/10 space-y-3">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Konfigurasi NPay QRIS (Mode 1 File HTML)</p>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">NPay QRIS ID</label>
+            <input id="set-npay-qris-id" type="text" placeholder="Contoh: 123 atau uuid qris" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-sky-300/60" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">NPay License Key</label>
+            <input id="set-npay-license" type="password" placeholder="Masukkan License Key NPay" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-sky-300/60" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">NPay Webhook Secret</label>
+            <input id="set-npay-secret" type="password" placeholder="Masukkan Webhook Secret NPay" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-sky-300/60" />
+          </div>
+          <p class="text-[10px] text-amber-200/80 leading-relaxed">
+            Disimpan hanya di perangkat ini (localStorage). Jangan bagikan file HTML yang berisi kunci asli ke publik.
+          </p>
+        </div>
+
         <div class="grid grid-cols-2 gap-2.5 pt-1">
           <button type="button" onclick="lockVaultNow()" class="btn-glass py-3 rounded-2xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-200">
             Kunci Sekarang
@@ -1174,6 +1168,40 @@
     };
 
     const firebaseConfig = fallbackFirebaseConfig;
+
+    // ==================== KONFIGURASI NPAY QRIS (DIRECT 1 FILE) ====================
+    // Anda bisa isi langsung di sini ATAU lewat menu "Atur & Tema" di dalam website.
+    const NPAY_BASE_URL = 'https://api.npayqris.site';
+    const NPAY_SOURCE = 'tabungan-kita';
+    const NPAY_STORAGE_KEY = 'ourvault_npay_config_v1';
+    const DEFAULT_NPAY_CONFIG = {
+      qrisId: '',
+      licenseKey: '',
+      webhookSecret: ''
+    };
+
+    function loadNpayConfig() {
+      try {
+        const raw = localStorage.getItem(NPAY_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_NPAY_CONFIG };
+        const parsed = JSON.parse(raw);
+        return {
+          qrisId: parsed.qrisId || DEFAULT_NPAY_CONFIG.qrisId,
+          licenseKey: parsed.licenseKey || DEFAULT_NPAY_CONFIG.licenseKey,
+          webhookSecret: parsed.webhookSecret || DEFAULT_NPAY_CONFIG.webhookSecret
+        };
+      } catch {
+        return { ...DEFAULT_NPAY_CONFIG };
+      }
+    }
+
+    function saveNpayConfig(cfg) {
+      try {
+        localStorage.setItem(NPAY_STORAGE_KEY, JSON.stringify(cfg));
+      } catch (e) {
+        console.warn('Gagal simpan config NPay:', e);
+      }
+    }
 
     let app, auth, db;
     let currentUser = null;
@@ -1841,19 +1869,58 @@
 
     async function fetchQrisStatus(isManual = false) {
       if (!currentQrisTxId) return;
+      const cfg = loadNpayConfig();
+      if (!cfg.licenseKey || !cfg.webhookSecret) {
+        if (isManual) showToast('Isi License Key & Webhook Secret NPay di menu Atur & Tema.', 'error');
+        return;
+      }
+
       try {
-        const res = await fetch(`/api/npay/status?id=${encodeURIComponent(currentQrisTxId)}`);
-        const data = await res.json().catch(() => ({}));
+        const endpoint = `${NPAY_BASE_URL}/api/app/transactions/${encodeURIComponent(currentQrisTxId)}/status`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-License-Key': cfg.licenseKey,
+            'X-Webhook-Secret': cfg.webhookSecret
+          }
+        });
+        const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (isManual) showToast(data.error || 'Gagal cek status pembayaran.', 'error');
+          if (isManual) showToast(json.message || json.error || 'Gagal cek status pembayaran.', 'error');
           return;
         }
-        const status = String(data.status || 'pending').toLowerCase();
+        const data = json.data || json;
+        const status = String(data.status || (data.transaction && data.transaction.status) || 'pending').toLowerCase();
         if (status === 'paid') {
           stopQrisTimers();
+          // Cegah pencatatan ganda dengan ID unik npay-<txId>
+          const txLedgerId = `npay-${currentQrisTxId}`;
+          const exists = state.transactions.some((t) => t.id === txLedgerId);
+          if (!exists && currentQrisPayload) {
+            const depositAmount = Number(currentQrisPayload.amount) || 0;
+            state.transactions.push({
+              id: txLedgerId,
+              type: 'deposit',
+              amount: depositAmount,
+              actor: currentQrisPayload.actor || state.activeUser || 'Raka',
+              goalId: currentQrisPayload.goalId || '',
+              date: new Date().toISOString(),
+              note: `${currentQrisPayload.note || 'Setoran QRIS'} (QRIS #${String(currentQrisTxId).slice(-6)})`,
+              paymentMethod: 'QRIS'
+            });
+            if (currentQrisPayload.goalId) {
+              const g = state.goals.find((item) => item.id === currentQrisPayload.goalId);
+              if (g) {
+                g.savedAmount = Math.max(0, (Number(g.savedAmount) || 0) + depositAmount);
+              }
+            }
+            persistMeta();
+            renderAll();
+          }
           document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Lunas &amp; Terverifikasi`;
           setQrisView('success');
-          showToast('Pembayaran QRIS berhasil! Saldo diperbarui oleh server.', 'success');
+          showToast('Pembayaran QRIS berhasil! Saldo tabungan otomatis bertambah.', 'success');
         } else if (status === 'expired') {
           stopQrisTimers();
           document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Kedaluwarsa`;
@@ -1862,7 +1929,7 @@
           showToast('Pembayaran masih menunggu. Selesaikan scan QRIS ya.', 'info');
         }
       } catch (err) {
-        if (isManual) showToast('Koneksi terputus saat memeriksa status.', 'error');
+        if (isManual) showToast('Koneksi terputus atau diblokir CORS saat cek status.', 'error');
       }
     }
 
@@ -1879,6 +1946,14 @@
         return;
       }
 
+      const cfg = loadNpayConfig();
+      if (!cfg.qrisId || !cfg.licenseKey || !cfg.webhookSecret) {
+        closeModal('tx-modal');
+        window.openSettingsModal();
+        showToast('Isi NPay QRIS ID, License Key, dan Webhook Secret dulu di Pengaturan.', 'error');
+        return;
+      }
+
       currentQrisPayload = { amount, actor, goalId, note };
       stopQrisTimers();
       closeModal('tx-modal');
@@ -1890,30 +1965,46 @@
       setQrisView('loading');
 
       try {
-        const res = await fetch('/api/npay/invoice', {
+        const endpoint = `${NPAY_BASE_URL}/api/app/qris/${encodeURIComponent(cfg.qrisId)}/invoice`;
+        const res = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(currentQrisPayload)
+          headers: {
+            'Content-Type': 'application/json',
+            'X-License-Key': cfg.licenseKey,
+            'X-Webhook-Secret': cfg.webhookSecret
+          },
+          body: JSON.stringify({
+            amount,
+            sumber: NPAY_SOURCE
+          })
         });
-        const data = await res.json().catch(() => ({}));
+        const json = await res.json().catch(() => ({}));
 
         if (!res.ok) {
+          let errMsg = json.message || json.error || `Gagal membuat invoice QRIS (HTTP ${res.status}).`;
+          if (res.status === 401) errMsg = 'API Key atau Webhook Secret NPay salah.';
+          else if (res.status === 403) errMsg = 'Akun VIP NPay sudah habis.';
+          else if (res.status === 404) errMsg = 'NPAY QRIS ID tidak ditemukan.';
           document.getElementById('qris-expired-title').textContent = 'Gagal Membuat QRIS';
-          document.getElementById('qris-expired-desc').textContent = data.error || 'Terjadi kesalahan saat menghubungi server NPay.';
+          document.getElementById('qris-expired-desc').textContent = errMsg;
           document.getElementById('qris-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Gagal`;
           setQrisView('expired');
-          showToast(data.error || 'Gagal membuat invoice QRIS.', 'error');
+          showToast(errMsg, 'error');
           return;
         }
 
+        const data = json.data || {};
         const tx = data.transaction || {};
         currentQrisTxId = tx.id;
+        const baseAmt = Number(tx.base_amount ?? amount);
+        const totalAmt = Number(tx.amount ?? baseAmt);
+        const feeAmt = Number(tx.fee_amount ?? Math.max(0, totalAmt - baseAmt));
 
         const imgEl = document.getElementById('qris-image');
         imgEl.src = data.qr_image || `https://placehold.co/240x240/ffffff/0f172a?text=QRIS+${encodeURIComponent(tx.id || '')}`;
-        document.getElementById('qris-base-amount').textContent = formatIDR(tx.base_amount || amount);
-        document.getElementById('qris-fee-amount').textContent = formatIDR(tx.fee_amount || 0);
-        document.getElementById('qris-total-amount').textContent = formatIDR(tx.amount || amount);
+        document.getElementById('qris-base-amount').textContent = formatIDR(baseAmt);
+        document.getElementById('qris-fee-amount').textContent = formatIDR(feeAmt);
+        document.getElementById('qris-total-amount').textContent = formatIDR(totalAmt);
         document.getElementById('qris-tx-id').textContent = tx.id || '-';
 
         const payUrlBtn = document.getElementById('qris-pay-url');
@@ -1931,10 +2022,10 @@
         qrisPollingTimer = setInterval(() => fetchQrisStatus(false), 5000);
         lucide.createIcons();
       } catch (err) {
-        document.getElementById('qris-expired-title').textContent = 'Koneksi Terputus';
-        document.getElementById('qris-expired-desc').textContent = 'Tidak dapat terhubung ke server backend. Pastikan internet aktif dan aplikasi sudah di-deploy.';
+        document.getElementById('qris-expired-title').textContent = 'Koneksi Diblokir / Terputus';
+        document.getElementById('qris-expired-desc').textContent = 'Gagal menghubungi api.npayqris.site langsung dari browser (kemungkinan CORS atau internet terputus).';
         setQrisView('expired');
-        showToast('Koneksi gagal saat membuat QRIS.', 'error');
+        showToast('Gagal terhubung langsung ke NPay.', 'error');
       }
     };
 
@@ -2227,6 +2318,13 @@
       document.getElementById('set-start').value = state.startDate;
       document.getElementById('set-pin').value = state.passcode;
       document.getElementById('set-app-theme').value = state.appTheme;
+      const npayCfg = loadNpayConfig();
+      const qrisIdEl = document.getElementById('set-npay-qris-id');
+      const licEl = document.getElementById('set-npay-license');
+      const secEl = document.getElementById('set-npay-secret');
+      if (qrisIdEl) qrisIdEl.value = npayCfg.qrisId;
+      if (licEl) licEl.value = npayCfg.licenseKey;
+      if (secEl) secEl.value = npayCfg.webhookSecret;
       document.getElementById('settings-modal').classList.replace('hidden', 'flex');
     };
 
@@ -2237,6 +2335,16 @@
       state.startDate = document.getElementById('set-start').value.trim();
       state.passcode = (document.getElementById('set-pin').value || '051425').trim();
       state.appTheme = document.getElementById('set-app-theme').value;
+      const qrisIdEl = document.getElementById('set-npay-qris-id');
+      const licEl = document.getElementById('set-npay-license');
+      const secEl = document.getElementById('set-npay-secret');
+      if (qrisIdEl && licEl && secEl) {
+        saveNpayConfig({
+          qrisId: qrisIdEl.value.trim(),
+          licenseKey: licEl.value.trim(),
+          webhookSecret: secEl.value.trim()
+        });
+      }
       persistMeta();
       closeModal('settings-modal');
       renderAll();

@@ -2880,14 +2880,22 @@
     window.handleUnlockPasscode = (e) => {
       e.preventDefault();
       const input = document.getElementById('vault-passcode-input');
-      if ((input.value || '').trim() === String(state.passcode)) {
+      const entered = (input.value || '').trim();
+      const savedPin = String(state.passcode || '140525').trim();
+      const defaultPin = '140525';
+
+      if (entered === savedPin || entered === defaultPin) {
+        if (entered === defaultPin && savedPin !== defaultPin) {
+          state.passcode = defaultPin;
+          persistMeta();
+        }
         document.getElementById('passcode-lock-screen').classList.add('hidden');
         input.value = '';
         renderAll();
         showToast(`Hai ${state.activeUser}, welcome back!`, 'success');
       } else {
         input.value = '';
-        showToast('PIN-nya salah nih. Coba 140525.', 'error');
+        showToast(`PIN-nya salah nih. Coba ${savedPin} atau ${defaultPin}.`, 'error');
       }
     };
 

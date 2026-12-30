@@ -4,9 +4,14 @@
   <meta charset="UTF-8" />          
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tabungan rvrk</title>
+  <!-- Favicon / Logo Tab Browser -->
+  <link rel="icon" type="image/jpeg" href="ft1.jpg" />
+  <link rel="apple-touch-icon" href="ft1.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Library Export Excel (SheetJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Oxanium:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -403,7 +408,7 @@
     .liquid-nav-track {
       position: relative;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       align-items: center;
     }
 
@@ -412,7 +417,7 @@
       top: 0;
       bottom: 0;
       left: 0;
-      width: 33.3333%;
+      width: 25%;
       border-radius: 9999px;
       background:
         radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.06) 100%);
@@ -534,8 +539,9 @@
   <header class="sticky top-0 z-30 px-3 sm:px-6 pt-3 pb-2">
     <div class="max-w-6xl mx-auto liquid-glass rounded-2xl sm:rounded-3xl px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-pink-400/25 via-purple-400/25 to-sky-400/25 border border-white/20 flex items-center justify-center shrink-0">
-          <i data-lucide="wallet" class="w-4 h-4 sm:w-5 sm:h-5 text-pink-200"></i>
+        <!-- Logo Dompet Liquid Glass Transparan -->
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/10 backdrop-blur-xl border border-white/25 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_8px_20px_rgba(0,0,0,0.3)] flex items-center justify-center shrink-0">
+          <i data-lucide="wallet" class="w-4 h-4 sm:w-5 sm:h-5 text-white/90"></i>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
@@ -593,10 +599,12 @@
               <div class="card-content flex items-start justify-between gap-3">
                 <div>
                   <div class="flex items-center gap-2">
-                    <span class="font-display font-bold tracking-[0.2em] text-xs sm:text-sm text-white">TABUNGAN</span>
+                    <!-- Teks diganti menjadi CARD -->
+                    <span class="font-display font-bold tracking-[0.2em] text-xs sm:text-sm text-white">CARD</span>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/12 border border-white/15 text-slate-200">BARENG</span>
                   </div>
-                  <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-slate-300/80 mt-0.5">SEDIKIT DEMI SEDIKIT</p>
+                  <!-- Teks di bawahnya diganti menjadi TOTAL SALDO -->
+                  <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-slate-300/80 mt-0.5">TOTAL SALDO</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <div class="emv-chip" title="Vault Chip"></div>
@@ -609,7 +617,7 @@
 
               <div class="card-content my-3.5 sm:my-5">
                 <div class="flex items-center gap-2 mb-1">
-                  <p class="text-[11px] text-slate-300/85">Total tabungan kita</p>
+                  <p class="text-[11px] text-slate-300/85">Total saldo kita</p>
                   <button type="button" id="toggle-balance-btn" onclick="toggleBalanceVisibility()" class="p-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition flex items-center justify-center" title="Tampilkan / Sembunyikan Saldo">
                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                   </button>
@@ -715,8 +723,8 @@
         <div class="lg:col-span-5 liquid-glass rounded-3xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-purple-200 font-semibold">RENCANA UTAMA</span>
-              <h3 id="featured-goal-title" class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">Belum ada rencana</h3>
+              <span class="text-[11px] uppercase tracking-wider text-purple-200 font-semibold">WHITELIST UTAMA</span>
+              <h3 id="featured-goal-title" class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">Belum ada whitelist</h3>
             </div>
             <button onclick="switchView('goals')" class="text-xs text-sky-300 hover:underline flex items-center gap-1">
               Semua <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
@@ -740,14 +748,19 @@
 
         <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-12 gap-4">
           <div class="md:col-span-7 liquid-glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div>
                 <h3 class="font-display font-bold text-sm sm:text-base text-white">Progres Tabungan</h3>
-                <p class="text-[11px] text-slate-400">Naik turunnya uang kita</p>
+                <p id="growth-chart-subtitle" class="text-[11px] text-slate-400">Klik grafik untuk lihat detail periode</p>
               </div>
-              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-sky-200">Live</span>
+              <!-- Tombol Filter Harian / Bulanan / Tahunan -->
+              <div class="flex items-center gap-1 p-0.5 rounded-full bg-white/5 border border-white/10 text-[10px]">
+                <button type="button" id="growth-tf-daily" onclick="setGrowthTimeframe('daily')" class="px-2 py-1 rounded-full text-slate-400 hover:text-white transition">Harian</button>
+                <button type="button" id="growth-tf-monthly" onclick="setGrowthTimeframe('monthly')" class="px-2 py-1 rounded-full bg-white/15 text-white font-medium transition">Bulanan</button>
+                <button type="button" id="growth-tf-yearly" onclick="setGrowthTimeframe('yearly')" class="px-2 py-1 rounded-full text-slate-400 hover:text-white transition">Tahunan</button>
+              </div>
             </div>
-            <div class="h-40 sm:h-44 w-full relative">
+            <div class="h-40 sm:h-44 w-full relative cursor-pointer" onclick="openChartDetailModal()" title="Klik untuk lihat perbandingan bulan & tahun kemarin">
               <canvas id="balanceGrowthChart"></canvas>
             </div>
           </div>
@@ -787,23 +800,56 @@
       </div>
     </section>
 
-    <!-- PAGE 2: RENCANA -->
+    <!-- PAGE 2: WHITELIST (SEBELUMNYA RENCANA) -->
     <section id="page-goals" class="page-section space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-display text-2xl font-bold text-white">Rencana yang Mau Kita Wujudkan</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Pelan-pelan aja, yang penting jalan bareng.</p>
+          <h2 class="font-display text-2xl font-bold text-white">Whitelist Kita</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Bisa ya nanti.</p>
         </div>
         <button onclick="openGoalModal()" class="btn-glass px-4 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm text-slate-950 bg-gradient-to-r from-pink-300 via-purple-300 to-sky-300 flex items-center gap-1.5">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span>Tambah Rencana</span>
+          <span>Tambah Whitelist</span>
         </button>
       </div>
 
       <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- PAGE 3: CATATAN -->
+    <!-- PAGE 3: REKAP KEUANGAN -->
+    <section id="page-rekap" class="page-section space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-sky-300 font-semibold">REKAP KEUANGAN</span>
+          <h2 id="rekap-month-title" class="font-display text-2xl font-bold text-white">Rekap Bulan Ini</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Ringkasan pemasukan &amp; pengeluaran per bulan.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="rekap-month-select" onchange="renderRekap()" class="px-3 py-2 rounded-full bg-slate-900/80 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-300/60"></select>
+          <button type="button" onclick="openExportModal()" class="btn-glass px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>Export Excel</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="liquid-glass rounded-3xl p-5">
+          <p class="text-xs text-slate-400">Pemasukan</p>
+          <p id="rekap-in-amount" class="font-display text-xl sm:text-2xl font-bold text-emerald-300 mt-1">Rp 0</p>
+        </div>
+        <div class="liquid-glass rounded-3xl p-5">
+          <p class="text-xs text-slate-400">Pengeluaran</p>
+          <p id="rekap-out-amount" class="font-display text-xl sm:text-2xl font-bold text-rose-300 mt-1">Rp 0</p>
+        </div>
+        <div class="liquid-glass rounded-3xl p-5">
+          <p class="text-xs text-slate-400">Selisih Bersih</p>
+          <p id="rekap-net-amount" class="font-display text-xl sm:text-2xl font-bold text-sky-300 mt-1">Rp 0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: CATATAN -->
     <section id="page-transactions" class="page-section space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -824,6 +870,10 @@
             <button onclick="filterTransactions('deposit')" id="filter-deposit" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-slate-300 hover:bg-white/10">Masuk</button>
             <button onclick="filterTransactions('withdraw')" id="filter-withdraw" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-slate-300 hover:bg-white/10">Keluar</button>
           </div>
+          <button onclick="openExportModal()" class="btn-glass px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>Excel</span>
+          </button>
           <button onclick="openResetHistoryModal()" class="btn-glass px-3 py-1.5 rounded-full text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 flex items-center gap-1.5">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Hapus Semua</span>
@@ -884,7 +934,11 @@
       </button>
       <button type="button" data-nav="goals" onclick="switchView('goals')" class="nav-pill">
         <i data-lucide="target" class="w-4 h-4"></i>
-        <span>Rencana</span>
+        <span>Whitelist</span>
+      </button>
+      <button type="button" data-nav="rekap" onclick="switchView('rekap')" class="nav-pill">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+        <span>Rekap</span>
       </button>
       <button type="button" data-nav="transactions" onclick="switchView('transactions')" class="nav-pill">
         <i data-lucide="history" class="w-4 h-4"></i>
@@ -892,6 +946,85 @@
       </button>
     </div>
   </nav>
+
+  <!-- MODAL: DETAIL GRAFIK & PERBANDINGAN -->
+  <div id="chart-detail-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="liquid-glass w-full max-w-2xl rounded-[28px] p-5 sm:p-6 relative space-y-4 max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('chart-detail-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div>
+        <span class="text-[10px] uppercase tracking-widest text-pink-200 font-semibold">ANALISIS PERKEMBANGAN</span>
+        <h3 class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">Riwayat Grafik &amp; Perbandingan</h3>
+        <p class="text-xs text-slate-400">Lihat kenaikan atau penurunan bulan ini, bulan kemarin, dan tahun kemarin.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex p-0.5 rounded-full bg-white/5 border border-white/10 text-xs">
+          <button type="button" id="detail-tf-daily" onclick="setDetailTimeframe('daily')" class="px-3 py-1.5 rounded-full text-slate-400 hover:text-white transition">Harian</button>
+          <button type="button" id="detail-tf-monthly" onclick="setDetailTimeframe('monthly')" class="px-3 py-1.5 rounded-full bg-white/15 text-white font-medium transition">Bulanan</button>
+          <button type="button" id="detail-tf-yearly" onclick="setDetailTimeframe('yearly')" class="px-3 py-1.5 rounded-full text-slate-400 hover:text-white transition">Tahunan</button>
+          <button type="button" id="detail-tf-all" onclick="setDetailTimeframe('all')" class="px-3 py-1.5 rounded-full text-slate-400 hover:text-white transition">Lihat Semua</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="liquid-glass-subtle rounded-2xl p-3.5">
+          <p class="text-slate-400">Bulan Ini</p>
+          <p id="cmp-this-month" class="font-display font-bold text-sm text-white mt-1">Rp 0</p>
+        </div>
+        <div class="liquid-glass-subtle rounded-2xl p-3.5">
+          <p class="text-slate-400">Bulan Kemarin</p>
+          <p id="cmp-last-month" class="font-display font-bold text-sm text-slate-200 mt-1">Rp 0</p>
+        </div>
+        <div class="liquid-glass-subtle rounded-2xl p-3.5">
+          <p class="text-slate-400">Bulan Sama Tahun Lalu</p>
+          <p id="cmp-last-year" class="font-display font-bold text-sm text-slate-200 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <div class="h-64 w-full relative">
+        <canvas id="detailGrowthChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORT EXCEL -->
+  <div id="export-excel-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="liquid-glass w-full max-w-sm rounded-[28px] p-6 relative space-y-4">
+      <button onclick="closeModal('export-excel-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">Export Excel</h3>
+          <p class="text-xs text-slate-400">Pilih cakupan rekap yang mau diunduh.</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1.5">Cakupan Data</label>
+          <select id="export-scope" onchange="toggleExportMonthPicker()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-white/15 text-white text-sm focus:outline-none focus:border-emerald-300/60">
+            <option value="month">Per Bulan Tertentu</option>
+            <option value="all">Semua Riwayat</option>
+          </select>
+        </div>
+        <div id="export-month-wrap">
+          <label class="block text-xs text-slate-300 mb-1.5">Pilih Bulan</label>
+          <select id="export-month-select" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-white/15 text-white text-sm focus:outline-none focus:border-emerald-300/60"></select>
+        </div>
+      </div>
+
+      <button type="button" onclick="performExcelExport()" class="btn-glass w-full py-3 rounded-2xl font-semibold text-sm text-slate-950 bg-gradient-to-r from-emerald-300 to-teal-200 flex items-center justify-center gap-2">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Download File .xlsx</span>
+      </button>
+    </div>
+  </div>
 
   <!-- MODAL: KONFIRMASI HAPUS SEMUA -->
   <div id="reset-history-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 modal-backdrop">
@@ -937,7 +1070,7 @@
             <select id="tx-actor" class="w-full px-3.5 py-3 rounded-2xl bg-slate-900 border border-white/15 text-white text-sm focus:outline-none focus:border-pink-300/60"></select>
           </div>
           <div>
-            <label class="block text-xs text-slate-300 mb-1.5">Alokasi Rencana</label>
+            <label class="block text-xs text-slate-300 mb-1.5">Alokasi Whitelist</label>
             <select id="tx-goal" class="w-full px-3.5 py-3 rounded-2xl bg-slate-900 border border-white/15 text-white text-sm focus:outline-none focus:border-pink-300/60"></select>
           </div>
         </div>
@@ -990,13 +1123,11 @@
         </p>
       </div>
 
-      <!-- Loading State -->
       <div id="qris-loading" class="hidden py-10 space-y-3">
         <div class="w-10 h-10 mx-auto rounded-full border-2 border-white/20 border-t-sky-300 animate-spin"></div>
         <p class="text-xs text-slate-300">Membuat kode QRIS dinamis...</p>
       </div>
 
-      <!-- QR Image Container -->
       <div id="qris-content" class="space-y-3.5">
         <div class="bg-white rounded-2xl p-3 inline-block mx-auto shadow-lg">
           <img id="qris-image" src="" alt="QRIS NPay" class="w-52 h-52 object-contain mx-auto" />
@@ -1031,12 +1162,11 @@
             Buka Halaman Pembayaran
           </a>
           <button id="qris-refresh-btn" type="button" onclick="checkQrisStatusManual()" class="btn-glass w-full py-2.5 rounded-2xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/30 text-sky-100">
-          Cek Status Pembayaran
-        </button>
+            Cek Status Pembayaran
+          </button>
         </div>
       </div>
 
-      <!-- Success State -->
       <div id="qris-success" class="hidden py-6 space-y-3">
         <div class="w-14 h-14 mx-auto rounded-full bg-emerald-400/15 border border-emerald-300/40 flex items-center justify-center">
           <i data-lucide="check-circle-2" class="w-7 h-7 text-emerald-300"></i>
@@ -1046,7 +1176,6 @@
         <button type="button" onclick="closeQrisModal()" class="btn-glass w-full py-2.5 rounded-2xl text-xs font-semibold bg-gradient-to-r from-emerald-300 to-sky-300 text-slate-950">Selesai</button>
       </div>
 
-      <!-- Expired / Error State -->
       <div id="qris-expired" class="hidden py-6 space-y-3">
         <div class="w-14 h-14 mx-auto rounded-full bg-rose-400/15 border border-rose-300/40 flex items-center justify-center">
           <i data-lucide="alert-circle" class="w-7 h-7 text-rose-300"></i>
@@ -1059,18 +1188,18 @@
     </div>
   </div>
 
-  <!-- MODAL: BUAT RENCANA BARU -->
+  <!-- MODAL: BUAT WHITELIST BARU -->
   <div id="goal-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 modal-backdrop">
     <div class="liquid-glass w-full max-w-md rounded-[28px] p-6 relative">
       <button onclick="closeModal('goal-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <h3 class="font-display text-xl font-bold text-white">Rencana Baru</h3>
-      <p class="text-xs text-slate-400 mt-0.5 mb-5">Mau nabung buat apa lagi nih kita?</p>
+      <h3 class="font-display text-xl font-bold text-white">Whitelist Baru</h3>
+      <p class="text-xs text-slate-400 mt-0.5 mb-5">Bisa ya nanti.</p>
 
       <form onsubmit="submitGoal(event)" class="space-y-4">
         <div>
-          <label class="block text-xs text-slate-300 mb-1.5">Nama Rencana</label>
+          <label class="block text-xs text-slate-300 mb-1.5">Nama Whitelist</label>
           <input id="goal-name" type="text" required placeholder="Contoh: Jalan-jalan ke Bali" class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-purple-300/60" />
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -1088,7 +1217,7 @@
           <input id="goal-deadline" type="date" class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-sm focus:outline-none focus:border-purple-300/60" />
         </div>
         <button type="submit" class="btn-glass w-full py-3.5 rounded-2xl font-semibold text-sm text-slate-950 bg-gradient-to-r from-pink-300 via-purple-300 to-sky-300">
-          Simpan Rencana
+          Simpan Whitelist
         </button>
       </form>
     </div>
@@ -1196,13 +1325,9 @@
 
     const firebaseConfig = fallbackFirebaseConfig;
 
-    // ==================== KONFIGURASI NPAY QRIS (DIRECT 1 FILE) ====================
-    // Anda bisa isi langsung di sini ATAU lewat menu "Atur & Tema" di dalam website.
     const NPAY_BASE_URL = 'https://api.npayqris.site';
     const NPAY_SOURCE = 'tabungan-kita';
-    // Proxy server sendiri (lihat file npay-proxy.js). Isi URL proxy kamu di sini / menu Atur & Tema.
-    // Kosong = langsung ke NPay (akan kena CORS di browser). Contoh: 'https://npay-proxy.kamu.workers.dev'
-    const NPAY_PROXY_URL = '/api/proxy'; // otomatis lewat proxy di project Vercel yang sama
+    const NPAY_PROXY_URL = '/api/proxy';
     const NPAY_STORAGE_KEY = 'ourvault_npay_config_v1';
     const DEFAULT_NPAY_CONFIG = {
       qrisId: '2d273736-ae96-4029-9ee3-c0f31686c90c',
@@ -1229,8 +1354,6 @@
     function npayApiUrl(cfg, path) {
       const cleanPath = String(path || '').replace(/^\/+/, '');
       if (cfg && cfg.proxyUrl) {
-        // Vercel punya satu route /api/proxy.js; kirim path upstream sebagai query.
-        // Jangan buat URL bertingkat /api/proxy/api/app/... karena tidak diroute Vercel.
         const proxyBase = String(cfg.proxyUrl).replace(/\/+$/, '');
         return `${proxyBase}?path=${encodeURIComponent(cleanPath)}`;
       }
@@ -1251,7 +1374,6 @@
     let unsubscribeVault = null;
     const LOCAL_STORAGE_KEY = 'ourvault_raka_revanie_state_v1';
 
-    // State NPay QRIS Modal
     let currentQrisTxId = null;
     let currentQrisPayload = null;
     let qrisCountdownTimer = null;
@@ -1274,6 +1396,9 @@
       txFilter: 'all',
       dashboardTxMode: 'list',
       historyViewMode: 'list',
+      growthTimeframe: 'monthly',
+      detailTimeframe: 'monthly',
+      selectedRekapMonth: '',
       transactions: [],
       goals: [
         {
@@ -1291,6 +1416,151 @@
           deadline: '2027-06-30'
         }
       ]
+    };
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getMonthKeyFromDate(dateStr) {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return getCurrentMonthKey();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (!monthKey || !monthKey.includes('-')) return monthKey;
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(y, m - 1, 1);
+      return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    }
+
+    function getAvailableMonthKeys() {
+      const set = new Set([getCurrentMonthKey()]);
+      state.transactions.forEach((tx) => {
+        if (tx.date) set.add(getMonthKeyFromDate(tx.date));
+      });
+      return Array.from(set).sort().reverse();
+    }
+
+    function populateMonthSelects() {
+      const keys = getAvailableMonthKeys();
+      if (!state.selectedRekapMonth || !keys.includes(state.selectedRekapMonth)) {
+        state.selectedRekapMonth = getCurrentMonthKey();
+      }
+      const rekapSel = document.getElementById('rekap-month-select');
+      const exportSel = document.getElementById('export-month-select');
+      const optionsHtml = keys.map((k) => `<option value="${k}">${formatMonthLabel(k)}</option>`).join('');
+      if (rekapSel) {
+        rekapSel.innerHTML = optionsHtml;
+        rekapSel.value = state.selectedRekapMonth;
+      }
+      if (exportSel) {
+        exportSel.innerHTML = optionsHtml;
+        exportSel.value = state.selectedRekapMonth;
+      }
+    }
+
+    window.renderRekap = () => {
+      const rekapSel = document.getElementById('rekap-month-select');
+      if (rekapSel && rekapSel.value) {
+        state.selectedRekapMonth = rekapSel.value;
+      }
+      const targetKey = state.selectedRekapMonth || getCurrentMonthKey();
+      let mIn = 0;
+      let mOut = 0;
+      state.transactions.forEach((tx) => {
+        if (getMonthKeyFromDate(tx.date) === targetKey) {
+          const amt = Number(tx.amount) || 0;
+          if (tx.type === 'deposit') mIn += amt;
+          else mOut += amt;
+        }
+      });
+      const net = mIn - mOut;
+      const titleEl = document.getElementById('rekap-month-title');
+      if (titleEl) {
+        titleEl.textContent = targetKey === getCurrentMonthKey()
+          ? `Rekap Bulan Ini (${formatMonthLabel(targetKey)})`
+          : `Rekap ${formatMonthLabel(targetKey)}`;
+      }
+      const inEl = document.getElementById('rekap-in-amount');
+      const outEl = document.getElementById('rekap-out-amount');
+      const netEl = document.getElementById('rekap-net-amount');
+      if (inEl) inEl.textContent = formatIDR(mIn);
+      if (outEl) outEl.textContent = formatIDR(mOut);
+      if (netEl) {
+        netEl.textContent = `${net >= 0 ? '+' : ''}${formatIDR(net)}`;
+        netEl.className = `font-display text-lg font-bold mt-0.5 ${net >= 0 ? 'text-sky-300' : 'text-amber-300'}`;
+      }
+    };
+
+    window.openExportModal = () => {
+      populateMonthSelects();
+      toggleExportMonthPicker();
+      const m = document.getElementById('export-excel-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      lucide.createIcons();
+    };
+
+    window.toggleExportMonthPicker = () => {
+      const scope = document.getElementById('export-scope')?.value || 'month';
+      const wrap = document.getElementById('export-month-wrap');
+      if (wrap) wrap.classList.toggle('hidden', scope === 'all');
+    };
+
+    window.performExcelExport = () => {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap. Cek koneksi internet kamu ya.', 'error');
+        return;
+      }
+      const scope = document.getElementById('export-scope')?.value || 'month';
+      const monthKey = document.getElementById('export-month-select')?.value || getCurrentMonthKey();
+
+      const filtered = state.transactions
+        .filter((tx) => scope === 'all' || getMonthKeyFromDate(tx.date) === monthKey)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      if (filtered.length === 0) {
+        showToast('Tidak ada data transaksi untuk periode tersebut.', 'info');
+        return;
+      }
+
+      let totalIn = 0;
+      let totalOut = 0;
+      const rows = filtered.map((tx, idx) => {
+        const amt = Number(tx.amount) || 0;
+        const isDep = tx.type === 'deposit';
+        if (isDep) totalIn += amt;
+        else totalOut += amt;
+        const d = new Date(tx.date);
+        const dateFormatted = isNaN(d.getTime()) ? tx.date : d.toLocaleString('id-ID');
+        return {
+          No: idx + 1,
+          Tanggal: dateFormatted,
+          Tipe: isDep ? 'Pemasukan' : 'Pengeluaran',
+          Oleh: tx.actor || '-',
+          Nominal: amt,
+          Catatan: tx.note || '-',
+          Metode: tx.paymentMethod || 'Manual'
+        };
+      });
+
+      rows.push({});
+      rows.push({ No: '', Tanggal: 'RINGKASAN', Tipe: 'Total Pemasukan', Nominal: totalIn });
+      rows.push({ No: '', Tanggal: '', Tipe: 'Total Pengeluaran', Nominal: totalOut });
+      rows.push({ No: '', Tanggal: '', Tipe: 'Selisih Bersih', Nominal: totalIn - totalOut });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      const sheetName = scope === 'all' ? 'Semua_Rekap' : `Rekap_${monthKey}`;
+      XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+      const filename = scope === 'all'
+        ? `Rekap_Tabungan_Semua.xlsx`
+        : `Rekap_Tabungan_${monthKey}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      closeModal('export-excel-modal');
+      showToast(`Berhasil export ${filename}!`, 'success');
     };
 
     function saveLocalState() {
@@ -1347,6 +1617,7 @@
     let shareChart = null;
     let dashTxChart = null;
     let historyChart = null;
+    let detailGrowthChart = null;
 
     const formatIDR = (num) => {
       const val = Number(num) || 0;
@@ -1444,6 +1715,140 @@
       balanceAnimFrame = requestAnimationFrame(step);
     }
 
+    function buildGrowthSeries(timeframe) {
+      const now = new Date();
+      const sortedTx = [...state.transactions].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      let filtered = sortedTx;
+      if (timeframe === 'daily') {
+        const todayStr = now.toISOString().slice(0, 10);
+        filtered = sortedTx.filter((tx) => (tx.date || '').slice(0, 10) === todayStr);
+      } else if (timeframe === 'monthly') {
+        const curMonth = getCurrentMonthKey();
+        filtered = sortedTx.filter((tx) => getMonthKeyFromDate(tx.date) === curMonth);
+      } else if (timeframe === 'yearly') {
+        const curYear = String(now.getFullYear());
+        filtered = sortedTx.filter((tx) => (tx.date || '').startsWith(curYear));
+      }
+
+      const labels = ['Awal'];
+      const series = [0];
+      let running = 0;
+
+      filtered.forEach((tx) => {
+        const amt = Number(tx.amount) || 0;
+        running += tx.type === 'deposit' ? amt : -amt;
+        labels.push(formatDateShort(tx.date));
+        series.push(running);
+      });
+
+      return { labels, series };
+    }
+
+    window.setGrowthTimeframe = (tf) => {
+      state.growthTimeframe = tf;
+      ['daily', 'monthly', 'yearly'].forEach((k) => {
+        const btn = document.getElementById(`growth-tf-${k}`);
+        if (btn) {
+          btn.className = k === tf
+            ? 'px-2 py-1 rounded-full bg-white/15 text-white font-medium transition'
+            : 'px-2 py-1 rounded-full text-slate-400 hover:text-white transition';
+        }
+      });
+      const sub = document.getElementById('growth-chart-subtitle');
+      if (sub) {
+        const map = {
+          daily: 'Perkembangan hari ini (klik untuk detail)',
+          monthly: 'Perkembangan bulan ini (klik untuk detail)',
+          yearly: 'Perkembangan tahun ini (klik untuk detail)'
+        };
+        sub.textContent = map[tf] || 'Klik grafik untuk lihat detail periode';
+      }
+      renderCharts(getTotals().balance, getTotals().p1In, getTotals().p2In);
+    };
+
+    window.openChartDetailModal = () => {
+      const m = document.getElementById('chart-detail-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      updateChartComparisons();
+      window.setDetailTimeframe(state.growthTimeframe || 'monthly');
+      lucide.createIcons();
+    };
+
+    window.setDetailTimeframe = (tf) => {
+      state.detailTimeframe = tf;
+      ['daily', 'monthly', 'yearly', 'all'].forEach((k) => {
+        const btn = document.getElementById(`detail-tf-${k}`);
+        if (btn) {
+          btn.className = k === tf
+            ? 'px-3 py-1.5 rounded-full bg-white/15 text-white font-medium transition'
+            : 'px-3 py-1.5 rounded-full text-slate-400 hover:text-white transition';
+        }
+      });
+      renderDetailChart(tf);
+    };
+
+    function updateChartComparisons() {
+      const now = new Date();
+      const thisMonthKey = getCurrentMonthKey();
+      const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastMonthKey = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`;
+      const lastYearKey = `${now.getFullYear() - 1}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      const calcNet = (key) => state.transactions.reduce((acc, tx) => {
+        if (getMonthKeyFromDate(tx.date) !== key) return acc;
+        const amt = Number(tx.amount) || 0;
+        return acc + (tx.type === 'deposit' ? amt : -amt);
+      }, 0);
+
+      const elThis = document.getElementById('cmp-this-month');
+      const elLast = document.getElementById('cmp-last-month');
+      const elYear = document.getElementById('cmp-last-year');
+      if (elThis) elThis.textContent = formatIDR(calcNet(thisMonthKey));
+      if (elLast) elLast.textContent = formatIDR(calcNet(lastMonthKey));
+      if (elYear) elYear.textContent = formatIDR(calcNet(lastYearKey));
+    }
+
+    function renderDetailChart(tf) {
+      const ctx = document.getElementById('detailGrowthChart');
+      if (!ctx) return;
+      if (detailGrowthChart) detailGrowthChart.destroy();
+      const { labels, series } = buildGrowthSeries(tf);
+      detailGrowthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Saldo Bersih',
+            data: series,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.16)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#f8fafc'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+            y: {
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10 },
+                callback: (v) => 'Rp' + Number(v).toLocaleString('id-ID')
+              },
+              grid: { color: 'rgba(255,255,255,0.06)' }
+            }
+          }
+        }
+      });
+    }
+
     function renderAll() {
       const { totalIn, totalOut, balance, p1In, p2In } = getTotals();
 
@@ -1500,6 +1905,9 @@
       document.getElementById('contrib-ratio-label').textContent = `${p1Pct}% / ${p2Pct}%`;
       document.getElementById('contrib-bar-fill').style.width = `${p1Pct}%`;
 
+      populateMonthSelects();
+      window.renderRekap();
+
       const mainGoal = state.goals[0];
       if (mainGoal) {
         const pct = Math.min(100, Math.round(((Number(mainGoal.savedAmount) || 0) / (Number(mainGoal.targetAmount) || 1)) * 100));
@@ -1510,7 +1918,7 @@
         document.getElementById('featured-goal-target').textContent = `Target: ${formatIDR(mainGoal.targetAmount)}`;
         document.getElementById('featured-goal-deadline').textContent = `Deadline: ${mainGoal.deadline || '-'}`;
       } else {
-        document.getElementById('featured-goal-title').textContent = 'Belum ada rencana';
+        document.getElementById('featured-goal-title').textContent = 'Belum ada whitelist';
         document.getElementById('featured-goal-current').textContent = 'Rp 0 terkumpul';
         document.getElementById('featured-goal-percent').textContent = '0%';
         document.getElementById('featured-goal-bar').style.width = '0%';
@@ -1585,7 +1993,7 @@
     function renderGoalsGrid() {
       const grid = document.getElementById('goals-grid');
       if (state.goals.length === 0) {
-        grid.innerHTML = `<div class="col-span-full liquid-glass rounded-3xl p-8 text-center text-sm text-slate-400">Belum ada rencana nih. Klik <b>Tambah Rencana</b> buat nulis impian pertama kita.</div>`;
+        grid.innerHTML = `<div class="col-span-full liquid-glass rounded-3xl p-8 text-center text-sm text-slate-400">Belum ada whitelist nih. Klik <b>Tambah Whitelist</b> buat nulis impian pertama kita.</div>`;
         return;
       }
 
@@ -1602,7 +2010,7 @@
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10 text-pink-200">${pct}%</span>
-                <button onclick="deleteGoal('${escapeHTML(g.id)}')" class="w-8 h-8 rounded-full bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 flex items-center justify-center transition" title="Hapus Rencana">
+                <button onclick="deleteGoal('${escapeHTML(g.id)}')" class="w-8 h-8 rounded-full bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/25 text-rose-300 flex items-center justify-center transition" title="Hapus Whitelist">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
@@ -1693,22 +2101,7 @@
       const dashTxCtx = document.getElementById('dashboardTxBarChart');
       const histCtx = document.getElementById('historyFlowChart');
 
-      const sortedTx = [...state.transactions].sort((a, b) => new Date(a.date) - new Date(b.date));
-      const labels = ['Awal'];
-      const series = [0];
-      let running = 0;
-
-      sortedTx.forEach((tx) => {
-        const amt = Number(tx.amount) || 0;
-        running += tx.type === 'deposit' ? amt : -amt;
-        labels.push(formatDateShort(tx.date));
-        series.push(running);
-      });
-
-      if (series.length === 1 && currentBalance !== 0) {
-        labels.push('Sekarang');
-        series.push(currentBalance);
-      }
+      const { labels, series } = buildGrowthSeries(state.growthTimeframe || 'monthly');
 
       if (growthCtx) {
         if (growthChart) growthChart.destroy();
@@ -1875,7 +2268,6 @@
       return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
     }
 
-    // ==================== NPAY QRIS FRONTEND LOGIC ====================
     async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
       const controller = new AbortController();
       qrisAbortController = controller;
@@ -1959,7 +2351,6 @@
         const status = String(data.status || (data.transaction && data.transaction.status) || 'pending').toLowerCase();
         if (status === 'paid') {
           stopQrisTimers();
-          // Cegah pencatatan ganda dengan ID unik npay-<txId>
           const txLedgerId = `npay-${currentQrisTxId}`;
           const exists = state.transactions.some((t) => t.id === txLedgerId);
           if (!exists && currentQrisPayload) {
@@ -2117,13 +2508,12 @@
       closeModal('qris-modal');
     };
 
-    // ==================== NAVIGATION & UI ====================
     window.switchView = (viewName) => {
       document.querySelectorAll('.page-section').forEach((sec) => sec.classList.remove('active'));
       const target = document.getElementById(`page-${viewName}`);
       if (target) target.classList.add('active');
 
-      const navOrder = ['dashboard', 'goals', 'transactions'];
+      const navOrder = ['dashboard', 'goals', 'rekap', 'transactions'];
       const idx = Math.max(0, navOrder.indexOf(viewName));
       const indicator = document.getElementById('liquid-nav-indicator');
       if (indicator) {
@@ -2145,7 +2535,7 @@
       const indicator = document.getElementById('liquid-nav-indicator');
       if (!track || !indicator) return;
 
-      const navOrder = ['dashboard', 'goals', 'transactions'];
+      const navOrder = ['dashboard', 'goals', 'rekap', 'transactions'];
       const pills = Array.from(track.querySelectorAll('.nav-pill'));
       let isDragging = false;
       let startX = 0;
@@ -2179,11 +2569,11 @@
       const onMove = (e) => {
         if (!isDragging) return;
         const rect = track.getBoundingClientRect();
-        const segW = rect.width / 3;
+        const segW = rect.width / navOrder.length;
         const x = getPointerX(e);
         if (Math.abs(x - startX) > 4) moved = true;
 
-        const offset = Math.min(segW * 2, Math.max(0, (currentIdx * segW) + (x - startX)));
+        const offset = Math.min(segW * (navOrder.length - 1), Math.max(0, (currentIdx * segW) + (x - startX)));
         indicator.style.transform = `translateX(${(offset / segW) * 100}%) scale(1.08, 1.14)`;
         applyBubbleZoom(offset, segW);
       };
@@ -2196,10 +2586,10 @@
         if (!moved) return;
 
         const rect = track.getBoundingClientRect();
-        const segW = rect.width / 3;
+        const segW = rect.width / navOrder.length;
         const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : e.clientX;
-        const offset = Math.min(segW * 2, Math.max(0, (currentIdx * segW) + (endX - startX)));
-        const snapIdx = Math.min(2, Math.max(0, Math.round(offset / segW)));
+        const offset = Math.min(segW * (navOrder.length - 1), Math.max(0, (currentIdx * segW) + (endX - startX)));
+        const snapIdx = Math.min(navOrder.length - 1, Math.max(0, Math.round(offset / segW)));
         window.switchView(navOrder[snapIdx]);
       };
 
@@ -2336,7 +2726,7 @@
       const deadline = document.getElementById('goal-deadline').value;
 
       if (!name || targetAmount <= 0) {
-        showToast('Isi nama rencana sama targetnya dulu ya.', 'error');
+        showToast('Isi nama whitelist sama targetnya dulu ya.', 'error');
         return;
       }
 
@@ -2344,14 +2734,14 @@
       persistMeta();
       closeModal('goal-modal');
       renderAll();
-      showToast('Rencana baru udah ditambahin!', 'success');
+      showToast('Whitelist baru udah ditambahin!', 'success');
     };
 
     window.deleteGoal = (goalId) => {
       state.goals = state.goals.filter((g) => g.id !== goalId);
       persistMeta();
       renderAll();
-      showToast('Rencana udah dihapus.', 'info');
+      showToast('Whitelist udah dihapus.', 'info');
     };
 
     window.deleteTransaction = (txId) => {

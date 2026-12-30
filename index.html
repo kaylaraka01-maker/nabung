@@ -503,7 +503,7 @@
       <div>
         <p class="text-[11px] uppercase tracking-[0.22em] text-slate-400">TABUNGAN • PRIVAT</p>
         <h2 class="font-display text-xl font-bold text-white mt-1">Pilih Nama &amp; PIN Masuk</h2>
-        <p class="text-xs text-slate-400 mt-1">PIN rahasia kita: <span class="font-mono text-slate-200">051425</span></p>
+        <p class="text-xs text-slate-400 mt-1">PIN rahasia kita: <span class="font-mono text-slate-200">140525</span></p>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5 text-left">
@@ -546,7 +546,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="font-display font-bold tracking-tight text-sm sm:text-lg text-white truncate">Tabungan</span>
-            <span class="hidden md:inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-white/10 text-pink-200 border border-white/10">revaniraka</span>
+            <span class="hidden md:inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-white/10 text-pink-200 border border-white/10">Sedikit demi Sedikit</span>
           </div>
           <p id="sync-status-text" class="text-[10px] sm:text-[11px] text-slate-400 truncate">Menghubungkan...</p>
         </div>
@@ -1271,26 +1271,30 @@
         </div>
 
         <div class="pt-2 border-t border-white/10 space-y-3">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Konfigurasi NPay QRIS (Mode 1 File HTML)</p>
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Konfigurasi NPay QRIS (Terkunci)</p>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] text-slate-300">
+              <i data-lucide="lock" class="w-3 h-3"></i> Read-only
+            </span>
+          </div>
           <div>
             <label class="block text-xs text-slate-300 mb-1">NPay QRIS ID</label>
-            <input id="set-npay-qris-id" type="text" placeholder="Contoh: 123 atau uuid qris" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-sky-300/60" />
+            <input id="set-npay-qris-id" type="text" readonly class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-400 text-xs font-mono cursor-not-allowed focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs text-slate-300 mb-1">NPay License Key</label>
-            <input id="set-npay-license" type="password" placeholder="Masukkan License Key NPay" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-sky-300/60" />
+            <input id="set-npay-license" type="password" readonly class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-400 text-xs font-mono cursor-not-allowed focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs text-slate-300 mb-1">NPay Webhook Secret</label>
-            <input id="set-npay-secret" type="password" placeholder="Masukkan Webhook Secret NPay" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-sky-300/60" />
+            <input id="set-npay-secret" type="password" readonly class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-400 text-xs font-mono cursor-not-allowed focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs text-slate-300 mb-1">URL Proxy NPay (wajib agar QRIS jalan dari browser)</label>
-            <input id="set-npay-proxy" type="url" placeholder="https://npay-proxy.kamu.workers.dev" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-white text-xs font-mono focus:border-sky-300/60" />
-            <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">Deploy file <span class="font-mono text-slate-200">npay-proxy.js</span> gratis (Cloudflare Workers / Vercel), lalu tempel URL-nya di sini. Tanpa proxy, browser akan memblokir request ke NPay (CORS).</p>
+            <label class="block text-xs text-slate-300 mb-1">URL Proxy NPay</label>
+            <input id="set-npay-proxy" type="text" readonly class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-400 text-xs font-mono cursor-not-allowed focus:outline-none" />
           </div>
-          <p class="text-[10px] text-amber-200/80 leading-relaxed">
-            Disimpan hanya di perangkat ini (localStorage). Jangan bagikan file HTML yang berisi kunci asli ke publik.
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            Konfigurasi NPay QRIS dikunci agar tetap menggunakan <span class="font-mono text-slate-200">/api/proxy</span> dan tidak bisa diubah secara tidak sengaja.
           </p>
         </div>
 
@@ -1385,7 +1389,7 @@
       partner1: 'Raka',
       partner2: 'Revanie',
       activeUser: 'Raka',
-      passcode: '051425',
+      passcode: '140525',
       startDate: '01 / 2026',
       inviteCode: 'OUR-2026',
       appTheme: 'midnight',
@@ -2800,20 +2804,8 @@
       state.partner1 = document.getElementById('set-p1').value.trim();
       state.partner2 = document.getElementById('set-p2').value.trim();
       state.startDate = document.getElementById('set-start').value.trim();
-      state.passcode = (document.getElementById('set-pin').value || '051425').trim();
+      state.passcode = (document.getElementById('set-pin').value || '140525').trim();
       state.appTheme = document.getElementById('set-app-theme').value;
-      const qrisIdEl = document.getElementById('set-npay-qris-id');
-      const licEl = document.getElementById('set-npay-license');
-      const secEl = document.getElementById('set-npay-secret');
-      const proxyEl = document.getElementById('set-npay-proxy');
-      if (qrisIdEl && licEl && secEl) {
-        saveNpayConfig({
-          qrisId: qrisIdEl.value.trim(),
-          licenseKey: licEl.value.trim(),
-          webhookSecret: secEl.value.trim(),
-          proxyUrl: proxyEl ? proxyEl.value.trim() : ''
-        });
-      }
       persistMeta();
       closeModal('settings-modal');
       renderAll();
@@ -2895,7 +2887,7 @@
         showToast(`Hai ${state.activeUser}, welcome back!`, 'success');
       } else {
         input.value = '';
-        showToast('PIN-nya salah nih. Coba 051425.', 'error');
+        showToast('PIN-nya salah nih. Coba 140525.', 'error');
       }
     };
 
